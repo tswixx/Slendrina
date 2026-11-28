@@ -44,6 +44,7 @@ jobs:
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         with:
           unityVersion: 6000.6.11f1
+          containerRegistryImageVersion: "4"
           targetPlatform: StandaloneWindows64
           buildName: Slendrina
           buildsPath: build/Windows
@@ -73,6 +74,7 @@ jobs:
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         with:
           unityVersion: 6000.6.11f1
+          containerRegistryImageVersion: "4"
           targetPlatform: Android
           buildName: Slendrina
           buildsPath: build/Android
