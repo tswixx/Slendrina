@@ -1,0 +1,64 @@
+name: Build Slendrina installers
+
+on:
+  # Midnight tonight in GMT+2 is 22:00 UTC on 28 Nov. GitHub schedules use UTC.
+  schedule:
+    - cron: "0 22 28 11 *"
+  workflow_dispatch:
+
+jobs:
+  windows-exe:
+    name: Windows exe
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          unityVersion: 6000.6.11f1
+          targetPlatform: StandaloneWindows64
+          buildName: Slendrina
+          buildsPath: build/Windows
+          buildMethod: Slendrina.CiBuild.Windows
+          manualExit: true
+          versioning: Custom
+          version: 4.0.1
+          dockerShmSize: 1025m
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Slendrina-Windows
+          path: build/Windows
+          if-no-files-found: error
+
+  android-apk:
+    name: Android apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          unityVersion: 6000.6.11f1
+          targetPlatform: Android
+          buildName: Slendrina
+          buildsPath: build/Android
+          buildMethod: Slendrina.CiBuild.Android
+          manualExit: true
+          androidExportType: androidPackage
+          versioning: Custom
+          version: 4.0.1
+          androidVersionCode: 1
+          dockerShmSize: 1025m
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Slendrina-Android
+          path: build/Android/Slendrina.apk
+          if-no-files-found: error
