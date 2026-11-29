@@ -37,13 +37,13 @@ jobs:
     timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
-      - uses: game-ci/unity-builder@v4
+      - uses: game-ci/unity-builder@v6
         env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         with:
-          unityVersion: 6000.6.11f1
+          unityVersion: auto
+          cliVersion: v0.1.77
           containerRegistryImageVersion: "4"
           targetPlatform: StandaloneWindows64
           buildName: Slendrina
@@ -67,13 +67,13 @@ jobs:
     timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
-      - uses: game-ci/unity-builder@v4
+      - uses: game-ci/unity-builder@v6
         env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         with:
-          unityVersion: 6000.6.11f1
+          unityVersion: auto
+          cliVersion: v0.1.77
           containerRegistryImageVersion: "4"
           targetPlatform: Android
           buildName: Slendrina

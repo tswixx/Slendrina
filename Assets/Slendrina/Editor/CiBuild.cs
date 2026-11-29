@@ -13,6 +13,7 @@ namespace Slendrina
         {
             PlayerSettings.productName = "Slendrina";
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Standalone, "com.slendrina.house");
+            PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
             Build(BuildTarget.StandaloneWindows64, "build/Windows/Slendrina.exe");
         }
 
