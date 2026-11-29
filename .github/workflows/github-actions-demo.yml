@@ -56,9 +56,11 @@ jobs:
           manualExit: true
           versioning: Custom
           version: 4.0.1
-      - name: Ensure build output is readable
+      - name: Prepare build output
         if: always()
-        run: sudo chmod -R a+rX build 2>/dev/null || true
+        run: |
+          sudo chmod -R a+rX build 2>/dev/null || true
+          sudo rm -rf build/StandaloneWindows64/*_BackUpThisFolder_ButDontShipItWithYourGame 2>/dev/null || true
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

@@ -89,7 +89,10 @@ namespace Slendrina
                 return;
             }
 
-            Debug.Log("Built " + output);
+            // game-ci/cli's UnityBuildValidation.validateBuild() checks stdout for the
+            // literal string "Build succeeded!" when a custom buildMethod is used.
+            Console.WriteLine("Build succeeded!");
+            Debug.Log("Build succeeded! Built " + output);
             EditorApplication.Exit(0);
         }
 
