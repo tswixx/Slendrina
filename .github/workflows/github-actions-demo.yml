@@ -52,7 +52,6 @@ jobs:
           manualExit: true
           versioning: Custom
           version: 4.0.1
-          dockerShmSize: 1025m
       - uses: actions/upload-artifact@v4
         with:
           name: Slendrina-Windows
@@ -84,7 +83,6 @@ jobs:
           versioning: Custom
           version: 4.0.1
           androidVersionCode: 1
-          dockerShmSize: 1025m
       - uses: actions/upload-artifact@v4
         with:
           name: Slendrina-Android
