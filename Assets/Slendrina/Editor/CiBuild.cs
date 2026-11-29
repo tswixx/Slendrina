@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using System.Text;
 using UnityEditor;
@@ -13,21 +14,57 @@ namespace Slendrina
 
         public static void Windows()
         {
+            ApplyBundleVersion();
             PlayerSettings.productName = "Slendrina";
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Standalone, "com.slendrina.house");
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
-            Build(BuildTarget.StandaloneWindows64, "build/Windows/Slendrina.exe");
+            Build(BuildTarget.StandaloneWindows64, ResolveOutputPath("build/StandaloneWindows64", "Slendrina.exe"));
         }
 
         public static void Android()
         {
+            ApplyBundleVersion();
+            if (int.TryParse(GetArg("-androidVersionCode"), out var versionCode) && versionCode > 0)
+                PlayerSettings.Android.bundleVersionCode = versionCode;
+
             PlayerSettings.productName = "Slendrina";
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.slendrina.house");
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
             EditorUserBuildSettings.buildAppBundle = false;
             EditorUserBuildSettings.exportAsGoogleAndroidProject = false;
+#pragma warning disable CS0618
             EditorUserBuildSettings.androidCreateSymbols = AndroidCreateSymbols.Disabled;
-            Build(BuildTarget.Android, "build/Android/Slendrina.apk");
+#pragma warning restore CS0618
+            Build(BuildTarget.Android, ResolveOutputPath("build/Android", "Slendrina.apk"));
+        }
+
+        static void ApplyBundleVersion()
+        {
+            var buildVersion = GetArg("-buildVersion");
+            if (!string.IsNullOrEmpty(buildVersion))
+                PlayerSettings.bundleVersion = buildVersion;
+        }
+
+        static string ResolveOutputPath(string defaultDir, string fileName)
+        {
+            var customPath = GetArg("-customBuildPath");
+            if (string.IsNullOrEmpty(customPath))
+                return Path.Combine(defaultDir, fileName);
+
+            return Path.HasExtension(customPath)
+                ? customPath
+                : Path.Combine(customPath, fileName);
+        }
+
+        static string GetArg(string name)
+        {
+            var args = Environment.GetCommandLineArgs();
+            for (var i = 0; i < args.Length - 1; i++)
+            {
+                if (string.Equals(args[i], name, StringComparison.Ordinal))
+                    return args[i + 1];
+            }
+            return null;
         }
 
         static void Build(BuildTarget target, string output)
