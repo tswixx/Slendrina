@@ -37,6 +37,12 @@ jobs:
     timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost "$AGENT_TOOLSDIRECTORY" || true
+          sudo apt-get clean
+          rm -rf Assets/Tutorials Assets/SourceFiles
+          df -h
       - uses: game-ci/unity-builder@v6
         env:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
@@ -53,6 +59,12 @@ jobs:
           versioning: Custom
           version: 4.0.1
       - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Slendrina-Windows-report
+          path: build/ci-report.txt
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
         with:
           name: Slendrina-Windows
           path: build/Windows
@@ -66,6 +78,12 @@ jobs:
     timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost "$AGENT_TOOLSDIRECTORY" || true
+          sudo apt-get clean
+          rm -rf Assets/Tutorials Assets/SourceFiles
+          df -h
       - uses: game-ci/unity-builder@v6
         env:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
@@ -83,6 +101,12 @@ jobs:
           versioning: Custom
           version: 4.0.1
           androidVersionCode: 1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Slendrina-Android-report
+          path: build/ci-report.txt
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         with:
           name: Slendrina-Android

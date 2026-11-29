@@ -1,4 +1,5 @@
 using System.IO;
+using System.Text;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
@@ -22,8 +23,10 @@ namespace Slendrina
         {
             PlayerSettings.productName = "Slendrina";
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.slendrina.house");
+            PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
             EditorUserBuildSettings.buildAppBundle = false;
             EditorUserBuildSettings.exportAsGoogleAndroidProject = false;
+            EditorUserBuildSettings.androidCreateSymbols = AndroidCreateSymbols.Disabled;
             Build(BuildTarget.Android, "build/Android/Slendrina.apk");
         }
 
@@ -41,6 +44,7 @@ namespace Slendrina
                 options = BuildOptions.None
             });
 
+            WriteReport(output, report);
             if (report.summary.result != BuildResult.Succeeded)
             {
                 Debug.LogError("Build failed: " + report.summary.result);
@@ -50,6 +54,20 @@ namespace Slendrina
 
             Debug.Log("Built " + output);
             EditorApplication.Exit(0);
+        }
+
+        static void WriteReport(string output, BuildReport report)
+        {
+            var text = new StringBuilder();
+            text.AppendLine(output);
+            text.AppendLine(report.summary.result + " errors=" + report.summary.totalErrors);
+            foreach (var step in report.steps)
+            {
+                foreach (var message in step.messages)
+                    text.AppendLine(message.type + ": " + message.content);
+            }
+            Directory.CreateDirectory("build");
+            File.WriteAllText("build/ci-report.txt", text.ToString());
         }
     }
 }
