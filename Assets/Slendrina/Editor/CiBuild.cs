@@ -32,9 +32,9 @@ namespace Slendrina
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
             EditorUserBuildSettings.buildAppBundle = false;
             EditorUserBuildSettings.exportAsGoogleAndroidProject = false;
-#pragma warning disable CS0618
-            EditorUserBuildSettings.androidCreateSymbols = AndroidCreateSymbols.Disabled;
-#pragma warning restore CS0618
+#if UNITY_ANDROID
+            UnityEditor.Android.UserBuildSettings.DebugSymbols.level = Unity.Android.Types.DebugSymbolLevel.None;
+#endif
             Build(BuildTarget.Android, ResolveOutputPath("build/Android", "Slendrina.apk"));
         }
 
