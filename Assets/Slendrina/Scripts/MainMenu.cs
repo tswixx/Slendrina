@@ -83,7 +83,8 @@ namespace Slendrina
             Card(page, "Menu/ModeOnline", "online", panelX + 600f, panelY + 14f, 570f, 330f, null);
             Card(page, "Menu/CardFrame", "shop", panelX + 1190f, panelY + 14f, 460f, 157f, ShowShop);
             Card(page, "Menu/CardFrame", "credits", panelX + 1190f, panelY + 187f, 460f, 157f, ShowCredits);
-            Prompt(page, "Menu/KeyE", "select", 1500f);
+            var selectPrompt = Prompt(page, "Menu/KeyE", "select", 1500f);
+            selectPrompt.GetComponent<Button>().onClick.AddListener(ShowChapters);
         }
 
         void ShowChapters()
@@ -96,7 +97,8 @@ namespace Slendrina
             Card(page, "Menu/CardHouse", null, 128f, rowY, 285f, 205f, StartHouse);
             Card(page, "Menu/CardLocked", null, 433f, rowY, 285f, 205f, null);
             Card(page, "Menu/CardLocked", null, 738f, rowY, 285f, 205f, null);
-            Prompt(page, "Menu/KeyE", "play", 1500f);
+            var playPrompt = Prompt(page, "Menu/KeyE", "play", 1500f);
+            playPrompt.GetComponent<Button>().onClick.AddListener(StartHouse);
             var back = Prompt(page, "Menu/KeyBack", "back", 1120f);
             back.GetComponent<Button>().onClick.AddListener(ShowWelcome);
         }
@@ -169,8 +171,16 @@ namespace Slendrina
                 round = motor.gameObject.AddComponent<HouseRound>();
             if (round != null)
                 round.Begin(motor);
-            Cursor.lockState = CursorLockMode.Locked;
-            Cursor.visible = false;
+            if (!MobileControls.IsMobileActive)
+            {
+                Cursor.lockState = CursorLockMode.Locked;
+                Cursor.visible = false;
+            }
+            else
+            {
+                Cursor.lockState = CursorLockMode.None;
+                Cursor.visible = true;
+            }
         }
 
         RawImage FullBleed(Transform parent, string name, string resource)

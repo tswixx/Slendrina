@@ -53,7 +53,7 @@ namespace Slendrina
             root.AddComponent<GraphicRaycaster>();
             var safe = ScreenFit.SafeArea(root.transform);
 
-            var gear = MakeButton(safe, "Gear", "", new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(36f, -36f), new Vector2(44f, 44f));
+            var gear = MakeButton(safe, "Gear", "II", new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(44f, -44f), new Vector2(56f, 56f));
             Picture(gear.transform, "Badge", "Menu/CardBorder", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, Red);
             gear.onClick.AddListener(() => SetOpen(!open));
 
@@ -137,11 +137,13 @@ namespace Slendrina
                 Cursor.lockState = CursorLockMode.None;
                 Cursor.visible = true;
             }
-            else if (round != null && round.IsPlaying && motor != null && motor.Playing)
+            else if (round != null && round.IsPlaying && motor != null && motor.Playing && !MobileControls.IsMobileActive)
             {
                 Cursor.lockState = CursorLockMode.Locked;
                 Cursor.visible = false;
             }
+            if (MobileControls.Instance != null)
+                MobileControls.Instance.RefreshVisibility();
         }
 
         void Return()

@@ -12,6 +12,7 @@ namespace Slendrina
     {
         public float walkSpeed = 16f;
         public float lookSensitivity = 0.12f;
+        public float touchLookSensitivity = 0.16f;
         public float eyeHeight = 5.8f;
         public float crouchDrop = 1.9f;
         public float crouchSpeed = 0.5f;
@@ -26,6 +27,14 @@ namespace Slendrina
         bool playing;
         float crouchOffset;
         float nextCrouch;
+        Vector2 mobileMove;
+        Vector2 pendingTouchLook;
+
+        public Vector2 MobileMoveInput
+        {
+            get => mobileMove;
+            set => mobileMove = Vector2.ClampMagnitude(value, 1f);
+        }
 
         public bool Locked
         {
@@ -34,19 +43,53 @@ namespace Slendrina
             {
                 locked = value;
                 if (locked)
+                {
                     yVelocity = 0f;
+                    pendingTouchLook = Vector2.zero;
+                }
             }
         }
 
         public bool Playing
         {
             get => playing;
-            set => playing = value;
+            set
+            {
+                playing = value;
+                if (!playing)
+                {
+                    crouched = false;
+                    mobileMove = Vector2.zero;
+                    pendingTouchLook = Vector2.zero;
+                }
+            }
         }
 
         public bool Crouching => crouched;
 
         public Vector3 EyePosition => transform.position + Vector3.up * (eyeHeight + crouchOffset);
+
+        public void ToggleCrouch()
+        {
+            if (!playing || locked || Time.unscaledTime < nextCrouch)
+                return;
+            nextCrouch = Time.unscaledTime + 0.15f;
+            crouched = !crouched;
+        }
+
+        public void SetCrouch(bool value)
+        {
+            if (value && (!playing || locked))
+                return;
+            crouched = value;
+        }
+
+        public void AddLookDelta(Vector2 delta)
+        {
+            if (!playing || locked)
+                return;
+            pendingTouchLook += delta;
+        }
 
         void Awake()
         {
@@ -56,8 +99,16 @@ namespace Slendrina
         void Start()
         {
             eyeHeight = 5.8f;
-            Cursor.lockState = CursorLockMode.Locked;
-            Cursor.visible = false;
+            if (!MobileControls.IsMobileActive)
+            {
+                Cursor.lockState = CursorLockMode.Locked;
+                Cursor.visible = false;
+            }
+            else
+            {
+                Cursor.lockState = CursorLockMode.None;
+                Cursor.visible = true;
+            }
             var cam = Camera.main;
             if (cam != null)
             {
@@ -79,43 +130,59 @@ namespace Slendrina
         {
             var mouse = Mouse.current;
             var keyboard = Keyboard.current;
-            if (mouse == null || keyboard == null)
-                return;
 
-            if (playing && !locked && (keyboard.cKey.wasPressedThisFrame || keyboard.leftCtrlKey.wasPressedThisFrame) && Time.unscaledTime >= nextCrouch)
-            {
-                nextCrouch = Time.unscaledTime + 0.15f;
-                crouched = !crouched;
-            }
+            if (playing && !locked && keyboard != null && (keyboard.cKey.wasPressedThisFrame || keyboard.leftCtrlKey.wasPressedThisFrame))
+                ToggleCrouch();
+            if (locked && crouched)
+                crouched = false;
+
             var crouchGoal = crouched ? -crouchDrop : 0f;
             crouchOffset = Mathf.Lerp(crouchOffset, crouchGoal, 1f - Mathf.Exp(-10f * Time.deltaTime));
 
-            if (keyboard.escapeKey.wasPressedThisFrame)
+            if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame && !MobileControls.IsMobileActive)
             {
                 Cursor.lockState = Cursor.lockState == CursorLockMode.Locked ? CursorLockMode.None : CursorLockMode.Locked;
                 Cursor.visible = Cursor.lockState != CursorLockMode.Locked;
             }
 
-            if (Cursor.lockState == CursorLockMode.Locked && !locked)
+            var lookDelta = Vector2.zero;
+            if (!locked)
             {
-                var delta = mouse.delta.ReadValue();
-                transform.Rotate(0f, delta.x * lookSensitivity, 0f);
-                pitch = Mathf.Clamp(pitch - delta.y * lookSensitivity, -85f, 85f);
-                if (Camera.main != null)
+                if (mouse != null && Cursor.lockState == CursorLockMode.Locked && !MobileControls.IsMobileActive)
+                    lookDelta += mouse.delta.ReadValue() * lookSensitivity;
+                if (pendingTouchLook.sqrMagnitude > 0f)
                 {
-                    Camera.main.transform.localRotation = Quaternion.Euler(pitch, 0f, 0f);
-                    Camera.main.transform.localPosition = new Vector3(0f, eyeHeight + crouchOffset, 0f);
+                    float dpiScale = Screen.dpi > 20f ? (160f / Screen.dpi) : (1080f / Mathf.Max(480f, Screen.height));
+                    lookDelta += pendingTouchLook * (touchLookSensitivity * Mathf.Clamp(dpiScale, 0.35f, 1.5f));
                 }
             }
+            pendingTouchLook = Vector2.zero;
 
-            if (locked)
+            if (!locked && lookDelta.sqrMagnitude > 0f)
+            {
+                transform.Rotate(0f, lookDelta.x, 0f);
+                pitch = Mathf.Clamp(pitch - lookDelta.y, -85f, 85f);
+            }
+
+            var cam = Camera.main;
+            if (cam != null && cam.transform.parent == transform)
+            {
+                if (!locked)
+                    cam.transform.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+                cam.transform.localPosition = new Vector3(0f, eyeHeight + crouchOffset, 0f);
+            }
+
+            if (locked || body == null || !body.enabled)
                 return;
 
-            var move = Vector2.zero;
-            if (keyboard.wKey.isPressed) move.y += 1f;
-            if (keyboard.sKey.isPressed) move.y -= 1f;
-            if (keyboard.dKey.isPressed) move.x += 1f;
-            if (keyboard.aKey.isPressed) move.x -= 1f;
+            var move = mobileMove;
+            if (keyboard != null)
+            {
+                if (keyboard.wKey.isPressed) move.y += 1f;
+                if (keyboard.sKey.isPressed) move.y -= 1f;
+                if (keyboard.dKey.isPressed) move.x += 1f;
+                if (keyboard.aKey.isPressed) move.x -= 1f;
+            }
             if (move.sqrMagnitude > 1f)
                 move.Normalize();
 

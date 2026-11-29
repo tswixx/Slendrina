@@ -23,25 +23,42 @@ namespace Slendrina
         Vector3 savedPosition;
         Quaternion savedRotation;
 
+        public bool IsLocked => locked;
+
+        public void AddStruggleDelta(Vector2 delta)
+        {
+            if (!locked)
+                return;
+            if (Mathf.Abs(delta.x) >= 0.08f && Mathf.Abs(delta.y) <= Mathf.Abs(delta.x) * 1.6f + 0.5f)
+                drag += Mathf.Abs(delta.x);
+        }
+
         void Update()
         {
-            if (player == null || head == null)
+            if (player == null || head == null || !player.Playing)
                 return;
 
             if (!locked)
             {
-                if (LookingAtHead())
+                if (!player.Locked && LookingAtHead())
                     BeginLock();
                 return;
             }
 
             exposure += Mathf.Min(Time.deltaTime, 0.1f);
             var mouse = Mouse.current;
-            if (mouse != null)
+            if (mouse != null && !MobileControls.IsMobileActive)
+                AddStruggleDelta(mouse.delta.ReadValue());
+
+            var touch = Touchscreen.current;
+            if (touch != null)
             {
-                var delta = mouse.delta.ReadValue();
-                if (Mathf.Abs(delta.x) >= 0.08f && Mathf.Abs(delta.y) <= Mathf.Abs(delta.x) * 1.6f + 0.5f)
-                    drag += Mathf.Abs(delta.x);
+                var touches = touch.touches;
+                for (int i = 0; i < touches.Count; i++)
+                {
+                    if (touches[i].press.isPressed)
+                        AddStruggleDelta(touches[i].delta.ReadValue());
+                }
             }
 
             player.transform.SetPositionAndRotation(savedPosition, savedRotation);

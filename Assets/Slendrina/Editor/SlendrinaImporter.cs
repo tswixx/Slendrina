@@ -437,7 +437,7 @@ namespace Slendrina.EditorTools
             mesh.SetTriangles(tris, 0);
             mesh.RecalculateBounds();
             var assetPath = AssetMeshDir + "/" + id + ".asset";
-            SaveAsset(mesh, assetPath);
+            mesh = SaveAsset(mesh, assetPath);
             Meshes[id] = mesh;
             return mesh;
         }
@@ -480,7 +480,7 @@ namespace Slendrina.EditorTools
             if (safe.Length > 40)
                 safe = safe.Substring(0, 40);
             var path = AssetMatDir + "/m_" + Materials.Count.ToString("0000") + ".mat";
-            SaveAsset(mat, path);
+            mat = SaveAsset(mat, path);
             Materials[key] = mat;
             return mat;
         }
@@ -531,7 +531,7 @@ namespace Slendrina.EditorTools
             mesh.SetNormals(outNorms);
             mesh.SetTriangles(outTris, 0);
             mesh.RecalculateBounds();
-            SaveAsset(mesh, AssetMeshDir + "/" + meshName + ".asset");
+            mesh = SaveAsset(mesh, AssetMeshDir + "/" + meshName + ".asset");
             return mesh;
         }
 
@@ -613,7 +613,7 @@ namespace Slendrina.EditorTools
             if (mesh.vertexCount == 0 || mesh.bounds.size.magnitude > 400f || !float.IsFinite(mesh.bounds.size.x))
                 return null;
             var assetPath = AssetMeshDir + "/rbx" + assetId + ".asset";
-            SaveAsset(mesh, assetPath);
+            mesh = SaveAsset(mesh, assetPath);
             Meshes["rbx" + assetId] = mesh;
             return mesh;
             }
@@ -738,7 +738,7 @@ namespace Slendrina.EditorTools
                 mat.SetTexture("_BumpMap", normal);
             }
             var path = AssetMatDir + "/surf_" + Materials.Count.ToString("0000") + ".mat";
-            SaveAsset(mat, path);
+            mat = SaveAsset(mat, path);
             renderer.sharedMaterial = mat;
             Materials["surf" + Materials.Count] = mat;
         }
@@ -1321,11 +1321,20 @@ namespace Slendrina.EditorTools
             EditorUtility.SetDirty(mesh);
         }
 
-        static void SaveAsset(UnityEngine.Object asset, string path)
+        static T SaveAsset<T>(T asset, string path) where T : UnityEngine.Object
         {
-            if (AssetDatabase.LoadAssetAtPath<UnityEngine.Object>(path) != null)
-                AssetDatabase.DeleteAsset(path);
+            var existing = AssetDatabase.LoadAssetAtPath<T>(path);
+            if (existing != null)
+            {
+                var name = existing.name;
+                EditorUtility.CopySerialized(asset, existing);
+                existing.name = string.IsNullOrEmpty(asset.name) ? name : asset.name;
+                EditorUtility.SetDirty(existing);
+                UnityEngine.Object.DestroyImmediate(asset);
+                return existing;
+            }
             AssetDatabase.CreateAsset(asset, path);
+            return asset;
         }
 
         static void CopyAttributes(JObject attrs, RobloxMeta meta)

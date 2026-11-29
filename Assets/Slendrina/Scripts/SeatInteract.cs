@@ -7,6 +7,8 @@ namespace Slendrina
     /// </summary>
     public class SeatInteract : MonoBehaviour, IHouseInteractable
     {
+        public static SeatInteract ActiveSeat { get; private set; }
+
         PlayerMotor seated;
         CharacterController body;
         Vector3 returnPoint;
@@ -16,7 +18,14 @@ namespace Slendrina
         public Vector3 Point => transform.position + Vector3.up;
 
         void OnEnable() => HouseInteractions.Add(this);
-        void OnDisable() => HouseInteractions.Remove(this);
+        void OnDisable()
+        {
+            if (ActiveSeat == this)
+                ActiveSeat = null;
+            HouseInteractions.Remove(this);
+        }
+
+        public void StandUp() => Stand();
 
         public void Interact(PlayerMotor player)
         {
@@ -28,6 +37,7 @@ namespace Slendrina
             if (player == null)
                 return;
             seated = player;
+            ActiveSeat = this;
             body = player.GetComponent<CharacterController>();
             returnPoint = player.transform.position;
             if (body != null)
@@ -49,6 +59,8 @@ namespace Slendrina
         {
             if (seated == null)
                 return;
+            if (ActiveSeat == this)
+                ActiveSeat = null;
             seated.transform.position = returnPoint;
             seated.Locked = false;
             if (body != null)

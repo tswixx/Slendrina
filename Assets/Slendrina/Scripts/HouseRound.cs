@@ -41,6 +41,9 @@ namespace Slendrina
 
         public bool IsPlaying => playing;
         public bool TorchIsOn => torchOn;
+        public bool HasEnded => ended;
+        public bool IsSettingsOpen => settings != null && settings.IsOpen;
+        public float PowerRatio => Mathf.Clamp01(power / 100f);
 
         public void Begin(PlayerMotor player)
         {
@@ -66,6 +69,7 @@ namespace Slendrina
             if (settings == null)
                 settings = gameObject.GetComponent<GameSettings>() ?? gameObject.AddComponent<GameSettings>();
             settings.Bind(this, motor);
+            MobileControls.EnsureAndBind(this, motor);
             RefreshMeters();
         }
 
@@ -79,6 +83,8 @@ namespace Slendrina
                 hud.SetActive(false);
             if (settings != null)
                 settings.Hide();
+            if (MobileControls.Instance != null)
+                MobileControls.Instance.RefreshVisibility();
         }
 
         public void SetPaused(bool paused)
@@ -213,14 +219,14 @@ namespace Slendrina
                 Finish("TIME IS UP");
         }
 
-        void ToggleTorch()
+        public void ToggleTorch()
         {
             if (!playing || ended)
                 return;
             torchOn = !torchOn && power > 0f;
         }
 
-        void ToggleBag()
+        public void ToggleBag()
         {
             if (!playing || ended)
                 return;
@@ -243,6 +249,8 @@ namespace Slendrina
                 endTitle.text = title;
             if (endPanel != null)
                 endPanel.SetActive(true);
+            if (MobileControls.Instance != null)
+                MobileControls.Instance.RefreshVisibility();
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
         }
@@ -259,9 +267,12 @@ namespace Slendrina
                 clockHand.localEulerAngles = new Vector3(0f, 0f, -360f * (1f - remaining / Mathf.Max(1f, duration)));
             if (inventoryText != null)
             {
+                var controlsLine = MobileControls.IsMobileActive
+                    ? "\n\nTap Torch, Bag, or Crouch buttons"
+                    : "\n\nT / F   Torch      B   Bag      C   Crouch";
                 inventoryText.text = "Torch   " + Mathf.CeilToInt(power) + "%\n\n"
                     + (keys > 0 ? "Keys stored in your bag." : "No keys collected.")
-                    + "\n\nT / F   Torch      B   Bag      C   Crouch"
+                    + controlsLine
                     + (motor != null && motor.Crouching ? "\nCrouching" : "");
             }
         }

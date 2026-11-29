@@ -9,14 +9,32 @@ namespace Slendrina
     /// </summary>
     public class HouseInteractor : MonoBehaviour
     {
-        public         PlayerMotor motor;
+        public PlayerMotor motor;
         Text label;
         HouseDoor outlined;
         HouseDoor outlinedPartner;
+        IHouseInteractable currentBest;
+
+        public bool CanInteract =>
+            SeatInteract.ActiveSeat != null || (currentBest != null && motor != null && motor.Playing && !motor.Locked);
+
+        public string CurrentPrompt =>
+            SeatInteract.ActiveSeat != null ? "Stand" : (currentBest != null && motor != null && motor.Playing && !motor.Locked ? currentBest.Prompt : null);
 
         public void Bind(Text promptLabel)
         {
             label = promptLabel;
+        }
+
+        public void TriggerInteract()
+        {
+            if (SeatInteract.ActiveSeat != null)
+            {
+                SeatInteract.ActiveSeat.StandUp();
+                return;
+            }
+            if (currentBest != null && motor != null && motor.Playing && !motor.Locked)
+                currentBest.Interact(motor);
         }
 
         void Update()
@@ -26,21 +44,29 @@ namespace Slendrina
             IHouseInteractable best = null;
             var bestDist = float.MaxValue;
             var origin = motor != null ? motor.EyePosition : transform.position;
-            for (int i = 0; i < HouseInteractions.All.Count; i++)
+            if (motor == null || motor.Playing)
             {
-                var interact = HouseInteractions.All[i];
-                if (interact == null)
-                    continue;
-                var dist = Vector3.Distance(origin, interact.Point);
-                if (dist <= interact.Range && dist < bestDist)
+                for (int i = 0; i < HouseInteractions.All.Count; i++)
                 {
-                    best = interact;
-                    bestDist = dist;
+                    var interact = HouseInteractions.All[i];
+                    if (interact == null)
+                        continue;
+                    var dist = Vector3.Distance(origin, interact.Point);
+                    if (dist <= interact.Range && dist < bestDist)
+                    {
+                        best = interact;
+                        bestDist = dist;
+                    }
                 }
             }
+            currentBest = best;
 
             if (label != null)
-                label.text = best != null ? "E  " + best.Prompt : "";
+            {
+                label.text = !MobileControls.IsMobileActive && best != null && (motor == null || !motor.Locked)
+                    ? "E  " + best.Prompt
+                    : "";
+            }
             Outline(best as HouseDoor);
 
             var keyboard = Keyboard.current;

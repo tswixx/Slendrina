@@ -216,16 +216,35 @@ namespace Slendrina
             {
                 foreach (var panel in leaf.panels)
                 {
-                    foreach (var col in panel.part.GetComponents<Collider>())
-                        col.enabled = solid && panel.solid;
+                    SetPartColliders(panel.part, solid && panel.solid);
                 }
+            }
+        }
+
+        static void SetPartColliders(Transform part, bool enabled)
+        {
+            foreach (var col in part.GetComponents<Collider>())
+                col.enabled = enabled;
+            var carrier = part.Find("_Collider");
+            if (carrier != null)
+            {
+                foreach (var col in carrier.GetComponents<Collider>())
+                    col.enabled = enabled;
             }
         }
 
         static bool HasCollider(Transform part)
         {
             var col = part.GetComponent<Collider>();
-            return col != null && col.enabled;
+            if (col != null && col.enabled)
+                return true;
+            var carrier = part.Find("_Collider");
+            if (carrier != null)
+            {
+                var childCol = carrier.GetComponent<Collider>();
+                return childCol != null && childCol.enabled;
+            }
+            return false;
         }
 
         static bool WallAxis(Transform part, out Vector3 axis)
