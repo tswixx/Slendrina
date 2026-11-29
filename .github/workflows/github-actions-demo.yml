@@ -8,6 +8,10 @@ on:
     - cron: "0 22 28-31 * *"
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   schedule-gate:
     name: First of the month, midnight GMT+2
@@ -37,12 +41,6 @@ jobs:
     timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
-      - name: Free disk space
-        run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost "$AGENT_TOOLSDIRECTORY" || true
-          sudo apt-get clean
-          rm -rf Assets/Tutorials Assets/SourceFiles
-          df -h
       - uses: game-ci/unity-builder@v6
         env:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
@@ -53,13 +51,16 @@ jobs:
           containerRegistryImageVersion: "4"
           targetPlatform: StandaloneWindows64
           buildName: Slendrina
-          buildsPath: build/Windows
+          buildsPath: build
           buildMethod: Slendrina.CiBuild.Windows
           manualExit: true
           versioning: Custom
           version: 4.0.1
-      - uses: actions/upload-artifact@v4
+      - name: Ensure build output is readable
         if: always()
+        run: sudo chmod -R a+rX build 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: failure()
         with:
           name: Slendrina-Windows-report
           path: build/ci-report.txt
@@ -67,7 +68,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: Slendrina-Windows
-          path: build/Windows
+          path: build/StandaloneWindows64
           if-no-files-found: error
 
   android-apk:
@@ -78,12 +79,6 @@ jobs:
     timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
-      - name: Free disk space
-        run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost "$AGENT_TOOLSDIRECTORY" || true
-          sudo apt-get clean
-          rm -rf Assets/Tutorials Assets/SourceFiles
-          df -h
       - uses: game-ci/unity-builder@v6
         env:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
@@ -94,15 +89,18 @@ jobs:
           containerRegistryImageVersion: "4"
           targetPlatform: Android
           buildName: Slendrina
-          buildsPath: build/Android
+          buildsPath: build
           buildMethod: Slendrina.CiBuild.Android
           manualExit: true
           androidExportType: androidPackage
           versioning: Custom
           version: 4.0.1
           androidVersionCode: 1
-      - uses: actions/upload-artifact@v4
+      - name: Ensure build output is readable
         if: always()
+        run: sudo chmod -R a+rX build 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: failure()
         with:
           name: Slendrina-Android-report
           path: build/ci-report.txt
